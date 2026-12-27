@@ -12,12 +12,18 @@ import { getGenerations, GenerationSet, formatYearsAsRanges } from './utils/gene
 import { CommandSupportCache } from './caches/commands/commandSupportCache';
 import { calculateDebugFilter } from './utils/debugFilterCalculator';
 import { CliSignalLinter } from './linter/linterCli';
+import { checkPullRequest } from './pullRequest/checkPullRequest';
+import { readPullRequest } from './pullRequest/readPullRequest';
+import { notices, summary } from './pullRequest/report';
 
 interface CliOptions {
   command: string;
   workspacePath?: string;
   commit?: boolean;
   json?: boolean;
+  base?: string;
+  repo?: string;
+  fork?: boolean;
 }
 
 interface CommandSupportOptions extends CliOptions {
@@ -37,6 +43,9 @@ function parseArgs(): CommandSupportOptions {
   let commandId: string | undefined;
   let commit = false;
   let json = false;
+  let base: string | undefined;
+  let repo: string | undefined;
+  let fork = false;
 
   // Parse remaining arguments
   for (let i = 1; i < args.length; i++) {
@@ -44,6 +53,12 @@ function parseArgs(): CommandSupportOptions {
       commit = true;
     } else if (args[i] === '--json') {
       json = true;
+    } else if (args[i] === '--base') {
+      base = args[++i];
+    } else if (args[i] === '--repo') {
+      repo = args[++i];
+    } else if (args[i] === '--fork') {
+      fork = true;
     } else if (!workspacePath) {
       workspacePath = args[i];
     } else if (!commandId && command === 'command-support') {
@@ -51,7 +66,7 @@ function parseArgs(): CommandSupportOptions {
     }
   }
 
-  return { command, workspacePath, commandId, commit, json };
+  return { command, workspacePath, commandId, commit, json, base, repo, fork };
 }
 
 function printUsage(): void {
@@ -61,10 +76,13 @@ function printUsage(): void {
   console.log('  lint <workspace-path>             Lint signalset for issues and warnings');
   console.log('  optimize <workspace-path>         Parse and optimize signalset');
   console.log('  command-support <workspace-path> <command-id>  Show supported and unsupported model years for a command');
+  console.log('  check-pull-request <workspace-path> --base <commit>  Suggest fixes for what a pull request adds');
   console.log('');
   console.log('Options:');
   console.log('  --commit                          Apply the optimizations to the file');
   console.log('  --json                            Output results in JSON format (for lint)');
+  console.log('  --repo <name>                     The repository, if the folder has another name (for check-pull-request)');
+  console.log('  --fork                            Also look for test replies added by hand (for check-pull-request)');
 }
 
 
@@ -459,6 +477,25 @@ async function lintCommand(workspacePath: string, jsonOutput: boolean = false): 
   }
 }
 
+/**
+ * Prints GitHub notices for a pull request, and writes them in full to the
+ * check's summary page. They are only suggestions, so nothing here fails.
+ */
+function checkPullRequestCommand(workspacePath: string, base: string, repo: string | undefined, isFromFork: boolean): void {
+  try {
+    const name = repo ?? path.basename(path.resolve(workspacePath));
+    const findings = checkPullRequest(readPullRequest(workspacePath, base, name, isFromFork));
+    notices(findings).forEach(notice => console.log(notice));
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary(findings));
+    } else {
+      console.log(summary(findings));
+    }
+  } catch (error) {
+    console.log(`No suggestions, because the pull request could not be read: ${error}`);
+  }
+}
+
 async function main(): Promise<void> {
   const options = parseArgs();
 
@@ -470,6 +507,14 @@ async function main(): Promise<void> {
         process.exit(1);
       }
       await lintCommand(options.workspacePath, options.json || false);
+      break;
+    case 'check-pull-request':
+      if (!options.workspacePath || !options.base) {
+        console.error('Error: workspace-path and --base are required for check-pull-request');
+        printUsage();
+        process.exit(1);
+      }
+      checkPullRequestCommand(options.workspacePath, options.base, options.repo, options.fork || false);
       break;
     case 'optimize':
       if (!options.workspacePath) {

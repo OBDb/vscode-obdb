@@ -24,6 +24,9 @@ export class SignalNameTypoRule implements ILinterRule {
     'uart', 'usb', 'tcp', 'udp', 'http', 'https', 'json', 'xml', 'csv',
     'tpms', 'ebs', 'cpc', 'ocv', 'awd', 'osv', 'evse', 'cp', 'pd', 'obc',
     'mdps', 'vcs', 'ign', 'ewp', 'a/c', 'ldc', 'vmcu', 'mcu', 'afs', 'baro', 'dtcs', 'dc-dc',
+    'adas', 'bmc', 'bms', 'cvvt', 'cyl', 'dcdc', 'dsg', 'ecm', 'epas', 'hvac',
+    'hvb', 'khz', 'lpg', 'mpi', 'phev', 'pre', 'ptc', 'pto', 'rms', 'sae', 'soh', 'sys',
+    'tdc', 'uego', 'vct', 'vcu', 'vgt', 'vsc', 'vvtc',
   ]);
 
   // Words that are commonly flagged but are actually correct in automotive context
@@ -38,6 +41,14 @@ export class SignalNameTypoRule implements ILinterRule {
     'overdrive', 'lockup', 'downshift', 'upshift', 'kickdown', 'recirculation',
     'wastegate', 'evaporative', 'regen', 'disconnector', 'contactor', 'thermistor',
     'valvematic', 'coupler', 'stator', 'rotor', 'potentiometer', 'dephaser',
+    'adsorber', 'aftertreatment', 'brakeforce', 'busbar', 'contactors', 'cummins',
+    'dephasing', 'derating', 'desulfurization', 'doser', 'exchanger', 'footwell',
+    'fusebox', 'highside', 'keyless', 'linearized', 'lowside', 'mastervac',
+    'microslip', 'midbed', 'multiair', 'niro', 'overcurrent', 'overspeed',
+    'overvoltage', 'phaser', 'positioner', 'precat', 'recalibration', 'reflash',
+    'regenerations', 'regens', 'retractors', 'setpoint', 'shifter',
+    'thermoplunger', 'torquemeter', 'unburned', 'undervoltage', 'wallbox',
+    'warmup', 'wideband',
   ]);
 
   constructor() {
@@ -182,6 +193,11 @@ export class SignalNameTypoRule implements ILinterRule {
     for (const word of words) {
       // Skip pure numeric suffixes and very short words
       if (word.length < 3 || /^\d+$/.test(word)) {
+        continue;
+      }
+
+      // A four letter hexadecimal number, such as the identifier DADD
+      if (/^[a-f]{4}$/.test(word)) {
         continue;
       }
 
