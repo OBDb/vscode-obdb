@@ -1,0 +1,44 @@
+name: Suggestions
+
+# Called by the OBDb's vehicle repositories for each pull request. It comments
+# on what the pull request adds and never fails it.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  suggest:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      # The pull request merged into main, and the commit before that merge
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: OBDb/vscode-obdb
+          path: .obdb-tooling
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: .obdb-tooling/package-lock.json
+
+      - name: Build the OBDb tooling
+        working-directory: .obdb-tooling
+        run: |
+          npm ci --ignore-scripts
+          npm run compile:cli
+
+      - name: Suggest fixes for what the pull request adds
+        env:
+          REPO: ${{ github.event.repository.name }}
+          FORK: ${{ github.event.pull_request.head.repo.fork && '--fork' || '' }}
+        run: node .obdb-tooling/dist/cli.js check-pull-request . --base HEAD^1 --repo "$REPO" $FORK
