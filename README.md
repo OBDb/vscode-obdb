@@ -103,6 +103,13 @@ obdb optimize /path/to/your/workspace
 
 The CLI will look for a signalset at `<workspace-path>/signalsets/v3/default.json` and print the parsed root node to the console.
 
+**Suggestions for a pull request:**
+```bash
+obdb check-pull-request <workspace-path> --base <commit> [--fork]
+```
+
+This compares the checked out commit with `<commit>` and prints a GitHub notice for each kind of problem the pull request adds. In a GitHub workflow it also writes every finding to the check's summary page. It only suggests, so it never fails. `--fork` also looks for replies added to `tests/test_cases/` by hand.
+
 ### MCP Server
 
 The project includes an MCP (Model Context Protocol) server that exposes signalsets and command support data to AI agents like Claude Code.

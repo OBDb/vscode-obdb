@@ -20,6 +20,9 @@ import { SuggestedMetricSuggestionRule } from './rules/suggestedMetricSuggestion
 import { EcuEntryUnusedRule } from './rules/ecuEntryUnusedRule';
 import { SyntheticFormulaSignalsRule } from './rules/syntheticFormulaSignalsRule';
 import { EcuUnmappedPhysicalHeaderRule } from './rules/ecuUnmappedPhysicalHeaderRule';
+import { ProvisionalWordRule } from './rules/provisionalWordRule';
+import { ConvertedUnitRule } from './rules/convertedUnitRule';
+import { UngroupedSeriesRule } from './rules/ungroupedSeriesRule';
 
 /**
  * Registry that manages all linter rules
@@ -69,7 +72,10 @@ export class RuleRegistry {
       SuggestedMetricSuggestionRule,
       EcuEntryUnusedRule,
       EcuUnmappedPhysicalHeaderRule,
-      SyntheticFormulaSignalsRule
+      SyntheticFormulaSignalsRule,
+      ProvisionalWordRule,
+      ConvertedUnitRule,
+      UngroupedSeriesRule
     ];
 
     // Instantiate each rule class

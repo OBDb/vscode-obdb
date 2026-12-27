@@ -1,6 +1,9 @@
 import * as jsonc from 'jsonc-parser';
 import { ILinterRule, LintResult, Signal, LintSeverity, LinterRuleConfig } from './rule';
 
+/** Limits are written with about four decimals, so they can be off by that. */
+const TOLERANCE = 0.0001;
+
 /**
  * Rule that validates that signal min/max values are within the range of possible values
  * given the formula defined by the signal.
@@ -68,7 +71,7 @@ export class FormulaRangeValidationRule implements ILinterRule {
 
     // If min is specified, check if it's below the minimum possible value
     if (minSpecified) {
-      if (minValue < minPossibleValue) {
+      if (minValue < minPossibleValue - TOLERANCE) {
         const minNode = jsonc.findNodeAtLocation(fmtNode, ['min']);
         if (minNode) {
           // Suggest fixing the min value
@@ -97,7 +100,7 @@ export class FormulaRangeValidationRule implements ILinterRule {
       if (!maxNode) return null;
 
       // Check if the specified max exceeds the possible range
-      if (signal.fmt.max > maxPossibleValue) {
+      if (signal.fmt.max > maxPossibleValue + TOLERANCE) {
         // Round to 6 decimal places for cleaner suggestions
         const roundedMaxPossible = Number(maxPossibleValue.toFixed(6));
 

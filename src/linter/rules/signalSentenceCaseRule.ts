@@ -7,7 +7,15 @@ const PRESERVED_TERMS = new Set([
   'eDrive',
   'iDrive',
   'xDrive',
+  'Cummins',
+  'NOx',
+  'SoC',
 ]);
+
+/** The word without the brackets and punctuation around it. */
+function bare(word: string): string {
+  return word.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+}
 
 /**
  * Rule that validates that signal names follow sentence case convention
@@ -88,7 +96,7 @@ export class SignalSentenceCaseRule implements ILinterRule {
       const word = words[i];
 
       // Check if the word is a preserved term
-      if (PRESERVED_TERMS.has(word)) {
+      if (PRESERVED_TERMS.has(bare(word))) {
         // Keep preserved terms as they are
         continue;
       }
@@ -124,21 +132,20 @@ export class SignalSentenceCaseRule implements ILinterRule {
    *
    * Also handles:
    * - Plural acronyms like "DTCs" that should remain uppercase
-   * - Slash-separated acronyms like "A/C" (air conditioning)
-   * - Acronyms followed by punctuation like "RPM," or "ECU."
+   * - Acronyms joined by a slash or hyphen, like "A/C" and "DC-DC"
+   * - Acronyms with punctuation around them, like "RPM," and "(TCM)"
    * @param word The word to check
    * @returns True if the word is an acronym
    */
   private isAcronym(word: string): boolean {
     if (!word || word.length < 1) return false;
 
-    // Strip trailing punctuation for acronym checking
-    const strippedWord = word.replace(/[,.:;!?]+$/, '');
+    const strippedWord = bare(word);
     if (strippedWord.length === 0) return false;
 
-    // Check for slash-separated acronyms (e.g., "A/C", "I/O")
-    if (strippedWord.includes('/')) {
-      const parts = strippedWord.split('/');
+    // Check for joined acronyms (e.g., "A/C", "DC-DC")
+    if (/[/-]/.test(strippedWord)) {
+      const parts = strippedWord.split(/[/-]/);
       // Check if all parts are uppercase letters
       const allPartsUppercase = parts.every(part =>
         part.length > 0 && part === part.toUpperCase() && /^[A-Z0-9]+$/.test(part)
