@@ -98,8 +98,15 @@ export function calculateDebugFilter(
     return {}; // No debug filter needed
   }
 
-  let minYear = Math.min(...supported);
-  let maxYear = Math.max(...supported);
+  // A reply from a year the command's filter leaves out says nothing about the
+  // years the command is asked on.
+  const supportedInFilter = supported.filter(year => isYearAllowedByFilter(year, commandFilter));
+  if (supportedInFilter.length === 0) {
+    return null;
+  }
+
+  let minYear = Math.min(...supportedInFilter);
+  let maxYear = Math.max(...supportedInFilter);
 
   // Determine the effective year range based on command filter semantics
   // If commandFilter has both from and to:

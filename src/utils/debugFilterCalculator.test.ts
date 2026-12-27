@@ -1,3 +1,4 @@
+import * as assert from 'assert';
 import { calculateDebugFilter } from './debugFilterCalculator';
 import { GenerationSet, Generation } from './generationsCore';
 
@@ -156,5 +157,22 @@ console.assert(
   `Test 11 failed: Expected { "to": 2006, "years": [2013, 2015, 2021], "from": 2026 }, got ${JSON.stringify(result11)}`
 );
 console.log('✅ Test 11 passed: Complex filter includes unsupported years from filter.years list');
+
+// Test 12: Only years outside the filter are supported. The ZS EV's charger read
+// has one entry up to 2021 and another from 2022, and only a 2024 car replied.
+assert.strictEqual(
+  calculateDebugFilter(['2024'], createGenerationSet(2019, 2025), { to: 2021 }),
+  null,
+  'Test 12 failed: a reply from a year outside the filter must not confirm the command'
+);
+console.log('✅ Test 12 passed: Replies only from years outside the filter leave the command in debug');
+
+// Test 13: Supported years on both sides of the filter's edge
+assert.deepStrictEqual(
+  calculateDebugFilter(['2019', '2020', '2021', '2022', '2026'], createGenerationSet(2019, 2027), { to: 2025 }),
+  { from: 2023 },
+  'Test 13 failed: a 2026 reply must not confirm 2025'
+);
+console.log('✅ Test 13 passed: A reply from past the filter does not confirm its last year');
 
 console.log('\n🎉 All tests passed!');
